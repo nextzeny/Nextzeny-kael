@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXTZENY | God Mode V5 - Character Economy</title>
+    
+    <!-- FAIL-SAFE: If JS takes too long, show a message instead of a white page -->
+    <style>
+        #no-js-message {
+            position: fixed; inset: 0; background: #000; color: #10b981;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-family: sans-serif; z-index: 9999; text-align: center; padding: 20px;
+        }
+        .hidden { display: none !important; }
+    </style>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (JSX Transpiler) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:ital,wght@0,300;0,700;0,900;1,300;1,700;1,900&display=swap" rel="stylesheet">
+
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020202; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 4px; }
+
+        body {
+            background-color: #020202;
+            color: white;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .god-text { font-weight: 900; font-style: italic; text-transform: uppercase; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .emerald-glow { text-shadow: 0 0 20px rgba(16, 185, 129, 0.5); }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%;
+            background: #10b981; cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px #10b981;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #333; border-radius: 2px;
+        }
+        
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeUp 0.6s ease-out forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="no-js-message">
+        <h1 style="font-weight: 900; margin-bottom: 10px;">NEXTZENY SYSTEM</h1>
+        <p>Loading Secure Protocol... If this screen persists for >5s, check your connection.</p>
+        <button onclick="window.location.reload()" style="margin-top: 20px; background: #10b981; color: #000; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer;">FORCE REBOOT</button>
+    </div>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Remove the loading screen once React starts
+        document.getElementById('no-js-message').classList.add('hidden');
+
+        const { useState, useEffect, useRef } = React;
+
+        class SFXEngine {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playTone(fS, fE, d, t = 'sine', v = 0.05) {
+                if (!this.ctx) return;
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = t;
+                o.frequency.setValueAtTime(fS, this.ctx.currentTime);
+                o.frequency.exponentialRampToValueAtTime(fE, this.ctx.currentTime + d);
+                g.gain.setValueAtTime(v, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + d);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + d);
+            }
+            cashier() { this.playTone(800, 1600, 0.1, 'sine', 0.08); setTimeout(() => this.playTone(1200, 2400, 0.2, 'sine', 0.05), 50); }
+            pop() { this.playTone(600, 200, 0.1, 'sine', 0.05); }
+            tick() { this.playTone(1000, 800, 0.03, 'square', 0.02); }
+        }
+
+        const sfx = new SFXEngine();
+        const Icon = ({ name, size = 20, className }) => <i data-lucide={name} className={className} style={{ width: size, height: size }}></i>;
+
+        const App = () => {
+            const [isLoaded, setIsLoaded] = useState(false);
+            const [subs, setSubs] = useState(250);
+            const [arpu, setArpu] = useState(40);
+            const [openFaq, setOpenFaq] = useState(null);
+
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [isLoaded, openFaq]);
+
+            if (!isLoaded) {
+                return (
+                    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black">
+                        <div className="w-24 h-24 mb-6 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
+                        <h1 className="god-text text-3xl mb-8 emerald-glow tracking-tighter italic">Initializing God Mode...</h1>
+                        <button 
+                            onClick={() => { sfx.init(); sfx.cashier(); setIsLoaded(true); }}
+                            className="bg-emerald-500 text-black font-black px-12 py-5 rounded-full text-xl hover:scale-110 transition-transform shadow-[0_0_30px_rgba(16,185,129,0.4)]"
+                        >
+                            [ OPEN THE VAULT ]
+                        </button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen">
+                    <nav className="fixed top-0 w-full z-40 glass-panel border-b border-white/5 py-4 px-6 md:px-12 flex justify-between items-center bg-black/50 backdrop-blur-md">
+                        <div className="god-text text-2xl tracking-tighter">NEXT<span className="text-emerald-500">ZENY</span></div>
+                        <div className="hidden md:flex gap-8 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
+                            <a href="#market" className="hover:text-emerald-400">The Market</a>
+                            <a href="#system" className="hover:text-emerald-400">The System</a>
+                            <a href="#scale" className="hover:text-emerald-400">Scaling</a>
+                            <a href="#faq" className="hover:text-emerald-400">FAQ</a>
+                        </div>
+                        <button className="bg-emerald-500 text-black text-[10px] font-black uppercase px-6 py-2 rounded-full">Secure Access</button>
+                    </nav>
+
+                    <header className="pt-40 pb-20 px-6 text-center">
+                        <div className="inline-block px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-[0.3em] mb-10 animate-fade-up">
+                            PROTOCOL: CHARACTER ECONOMY 2026
+                        </div>
+                        <h1 className="god-text text-6xl md:text-9xl tracking-tighter leading-[0.85] mb-10 italic animate-fade-up">
+                            STOP CREATING. <br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">START OWNING.</span>
+                        </h1>
+                        
+                        <div className="max-w-4xl mx-auto glass-panel p-8 md:p-16 rounded-[40px] border-emerald-500/20 shadow-[0_0_80px_rgba(16,185,129,0.1)] mt-20 animate-fade-up">
+                            <div className="grid md:grid-cols-2 gap-12 items-center">
+                                <div className="text-left space-y-10">
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between items-end"><span className="text-xs font-black text-gray-500 uppercase tracking-widest">Active Fans</span><span className="text-3xl font-black italic">{subs}</span></div>
+                                        <input type="range" min="50" max="2000" value={subs} onChange={(e) => {setSubs(e.target.value); sfx.tick();}} />
+                                    </div>
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between items-end"><span className="text-xs font-black text-gray-500 uppercase tracking-widest">Revenue Per Fan</span><span className="text-3xl font-black italic text-emerald-400">${arpu}</span></div>
+                                        <input type="range" min="10" max="150" value={arpu} onChange={(e) => {setArpu(e.target.value); sfx.tick();}} />
+                                    </div>
+                                </div>
+                                <div className="bg-emerald-500/5 p-10 rounded-3xl border border-emerald-500/20 text-center">
+                                    <p className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.4em] mb-4">Monthly Scale</p>
+                                    <h2 className="text-7xl md:text-8xl font-black text-emerald-500 tracking-tighter italic emerald-glow">
+                                        ${(subs * arpu).toLocaleString()}
+                                    </h2>
+                                    <p className="text-gray-500 text-[10px] mt-4 font-black uppercase tracking-widest">Fully Passive Pipeline</p>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <section id="market" className="py-32 px-6 border-t border-white/5">
+                        <div className="text-center mb-20">
+                            <span className="text-emerald-500 font-black text-xs uppercase tracking-[0.4em]">Proof of Concept</span>
+                            <h2 className="god-text text-5xl md:text-7xl tracking-tighter mt-4">The <span className="text-gray-500">Digital</span> Titans</h2>
+                        </div>
+                        <div className="grid md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+                            {[
+                                { name: "Lu do Magalu", rev: "$550M+ ARR", desc: "Digital salesperson turned global icon with 30M+ followers.", win: "Most followed virtual human on earth." },
+                                { name: "Lil Miquela", rev: "$10M+ Annual", desc: "Fashion AI working with Prada and Samsung since 2016.", win: "Time Magazine's Top Influencer." },
+                                { name: "Aitana Lopez", rev: "$11k+ Monthly", desc: "Hyper-realistic AI designed for high creator-market engagement.", win: "1st Spanish AI to break 5-figures." }
+                            ].map((titan, i) => (
+                                <div key={i} onMouseEnter={() => sfx.pop()} className="glass-panel p-10 rounded-[40px] hover:border-emerald-500/50 transition-all group">
+                                    <Icon name="trophy" className="text-emerald-500 mb-6 opacity-40 group-hover:opacity-100" />
+                                    <h3 className="god-text text-2xl mb-2">{titan.name}</h3>
+                                    <div className="text-4xl font-black italic text-emerald-400 mb-6">{titan.rev}</div>
+                                    <p className="text-gray-400 text-sm mb-6 leading-relaxed">{titan.desc}</p>
+                                    <div className="text-[10px] font-black uppercase tracking-tight text-emerald-500/80 border-l border-emerald-500 pl-4">{titan.win}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section id="system" className="py-32 bg-white text-black rounded-[60px] px-8 md:px-20 mx-4">
+                        <div className="text-center mb-20">
+                            <h2 className="god-text text-5xl md:text-8xl tracking-tighter leading-none">The <span className="text-emerald-600">PPV Ladder</span></h2>
+                            <p className="text-xl font-bold mt-6 text-gray-500 uppercase tracking-widest">Turn $15 Followers into $1,000 Whales</p>
+                        </div>
+                        <div className="grid md:grid-cols-4 gap-4">
+                            {[
+                                { step: "01", title: "Face-Lock", desc: "Sync hyper-realistic AI identity across every frame." },
+                                { step: "02", title: "The Hook", desc: "Viral automation pumping 100k+ organic views 24/7." },
+                                { step: "03", title: "The Bridge", desc: "Funnel traffic into high-trust private AI ecosystems." },
+                                { step: "04", title: "Scale", desc: "Execute the Grand Finale PPV upsell script automatically." }
+                            ].map((s, i) => (
+                                <div key={i} onMouseEnter={() => sfx.pop()} className="bg-gray-100 p-10 rounded-[40px] min-h-[300px] flex flex-col justify-between hover:bg-emerald-500 hover:text-white transition-all group">
+                                    <span className="god-text text-xs opacity-40">{s.step}</span>
+                                    <div>
+                                        <h4 className="god-text text-3xl mb-4 italic leading-none">{s.title}</h4>
+                                        <p className="text-sm font-bold opacity-70 leading-snug">{s.desc}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section id="scale" className="py-32 px-6 max-w-4xl mx-auto">
+                        <h2 className="god-text text-center text-5xl md:text-7xl mb-16">The 7-Day <span className="text-emerald-500 underline">Action Plan</span></h2>
+                        <div className="space-y-4">
+                            {[
+                                { d: "Day 1", t: "Asset Identity", desc: "Lock in a face that sells using our prompt-engineering kits." },
+                                { d: "Day 3", t: "Content Explosion", desc: "Batch-generate 200+ high-quality images in one afternoon." },
+                                { d: "Day 7", t: "The First Dollar", desc: "Deploy the funnel and secure your first premium sub." }
+                            ].map((item, i) => (
+                                <div key={i} className="glass-panel p-8 rounded-3xl flex items-center justify-between group hover:border-emerald-500/50">
+                                    <div className="flex gap-8 items-center text-left">
+                                        <span className="god-text text-2xl text-emerald-500">{item.d}</span>
+                                        <div>
+                                            <h4 className="god-text text-xl">{item.t}</h4>
+                                            <p className="text-gray-500 text-sm">{item.desc}</p>
+                                        </div>
+                                    </div>
+                                    <Icon name="chevron-right" className="text-gray-700 group-hover:text-emerald-500" />
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section id="faq" className="py-32 px-6 max-w-3xl mx-auto border-t border-white/5">
+                        <h2 className="god-text text-center text-4xl mb-16">Frequently Asked <span className="text-emerald-500">Truths</span></h2>
+                        <div className="space-y-4">
+                            {[
+                                { q: "Is this legal?", a: "100%. You own the IP. We teach you to stay compliant on all major platforms." },
+                                { q: "Zero experience?", a: "This is for 'Operators'. We give you scripts, prompts, and funnels. You execute." },
+                                { q: "Powerful PC needed?", a: "No. Everything runs on our recommended cloud-based AI stack via your browser." }
+                            ].map((f, i) => (
+                                <div key={i} className="border-b border-white/10">
+                                    <button 
+                                        onClick={() => {setOpenFaq(openFaq === i ? null : i); sfx.pop();}} 
+                                        className="w-full flex justify-between py-6 text-left hover:text-emerald-400"
+                                    >
+                                        <span className="font-bold text-lg uppercase">{f.q}</span>
+                                        <Icon name="chevron-down" className={openFaq === i ? 'rotate-180' : ''} />
+                                    </button>
+                                    {openFaq === i && <p className="text-gray-400 pb-6 animate-fade-up">{f.a}</p>}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="py-40 px-6 text-center">
+                        <div className="relative glass-panel bg-white text-black p-12 md:p-24 rounded-[80px] max-w-5xl mx-auto">
+                            <h2 className="god-text text-6xl md:text-8xl leading-[0.8] mb-12 italic">SECURE YOUR <span className="text-emerald-600">FREEDOM</span> TODAY.</h2>
+                            <div className="flex flex-col md:flex-row items-center justify-center gap-12 mb-12">
+                                <div className="text-left"><p className="text-xs font-black uppercase opacity-40">Original Value</p><p className="text-3xl font-black line-through text-gray-300 italic">$197</p></div>
+                                <div className="text-left"><p className="text-xs font-black uppercase text-emerald-600">God Mode Price</p><p className="text-7xl font-black italic">$27</p></div>
+                            </div>
+                            <a 
+                                href="https://maxkael.gumroad.com/l/TheAiaudit" 
+                                onClick={() => sfx.cashier()}
+                                className="inline-block bg-black text-white god-text text-2xl py-6 px-16 rounded-full hover:scale-105 transition-transform"
+                            >
+                                Get Instant Access
+                            </a>
+                        </div>
+                    </section>
+
+                    <footer className="p-10 text-center border-t border-white/5 text-gray-600 text-[10px] font-black uppercase tracking-widest">
+                        Nextzeny Protocol © 2026 / Global Character Economy
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+      </html>
